@@ -34,7 +34,7 @@ namespace PInvokeTest
             Console.WriteLine($"PLC IP: {plcIp}");
             Console.WriteLine("将通过公开驱动对象验证参数检查、连接调用与释放流程。\n");
 
-            using var driver = new InovanceEIPDriver(hostIp, plcIp);
+            using var driver = new InovanceEipDriver(hostIp, plcIp);
 
             try
             {

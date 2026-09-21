@@ -8,7 +8,7 @@ namespace ReadTagTest
 {
     public partial class MainFrom : Form
     {
-        private IPLCDriver? _driver;
+        private IPlcDriver? _driver;
 
         public MainFrom()
         {
@@ -18,13 +18,13 @@ namespace ReadTagTest
 
         private void MainFrom_Load(object sender, EventArgs e)
         {
-            this.ReadTagDataTypeComboBox.DataSource = Enum.GetValues(typeof(DataType));
-            this.WriteTagDataTypeComboBox.DataSource = Enum.GetValues(typeof(DataType));
+            this.ReadTagDataTypeComboBox.DataSource = Enum.GetValues(typeof(PlcDataType));
+            this.WriteTagDataTypeComboBox.DataSource = Enum.GetValues(typeof(PlcDataType));
         }
 
         private void ConnectPLCButton_Click(object sender, EventArgs e)
         {
-            _driver = new InovanceEIPDriver(IPAddress.Parse(this.HostIPTextBox.Text), IPAddress.Parse(this.PLCIPTextBox.Text));
+            _driver = new InovanceEipDriver(IPAddress.Parse(this.HostIPTextBox.Text), IPAddress.Parse(this.PLCIPTextBox.Text));
             try
             {
                 _driver.Connect();
@@ -65,7 +65,7 @@ namespace ReadTagTest
             try
             {
                 var value = this.Read(this.ReadTagAddressTextBox.Text,
-                    (DataType)Enum.Parse(typeof(DataType), ReadTagDataTypeComboBox.Text));
+                    (PlcDataType)Enum.Parse(typeof(PlcDataType), ReadTagDataTypeComboBox.Text));
                 this.Log($"读取标签：{this.ReadTagAddressTextBox.Text}");
                 this.Log($"数据类型：{ReadTagDataTypeComboBox.Text}");
                 this.Log($"标签数据：{value}");
@@ -77,7 +77,7 @@ namespace ReadTagTest
             }
         }
 
-        private string Read(string address, DataType dataType)
+        private string Read(string address, PlcDataType dataType)
         {
             if (_driver is null)
             {
@@ -86,23 +86,23 @@ namespace ReadTagTest
 
             return dataType switch
             {
-                DataType.Boolean => _driver.Read<bool>(address).ToString(),
-                DataType.SByte => _driver.Read<sbyte>(address).ToString(),
-                DataType.Byte => _driver.Read<byte>(address).ToString(),
-                DataType.Int16 => _driver.Read<short>(address).ToString(),
-                DataType.UInt16 => _driver.Read<ushort>(address).ToString(),
-                DataType.Int32 => _driver.Read<int>(address).ToString(),
-                DataType.UInt32 => _driver.Read<uint>(address).ToString(),
-                DataType.Int64 => _driver.Read<long>(address).ToString(),
-                DataType.UInt64 => _driver.Read<ulong>(address).ToString(),
-                DataType.Single => _driver.Read<float>(address).ToString(),
-                DataType.Double => _driver.Read<double>(address).ToString(),
-                DataType.String => _driver.Read<string>(address).ToString(),
-                DataType.Bits8Bit => BytesToHexString(_driver.Read<Bits8Bit>(address).GetBytes()),
-                DataType.Bits16Bit => BytesToHexString(_driver.Read<Bits16Bit>(address).GetBytes()),
-                DataType.Bits32Bit => BytesToHexString(_driver.Read<Bits32Bit>(address).GetBytes()),
-                DataType.Bits64Bit => BytesToHexString(_driver.Read<Bits64Bit>(address).GetBytes()),
-                DataType.Structure => throw new NotSupportedException("当前示例程序未开放 Structure 的直接展示，请使用字节数组或专用调试工具。"),
+                PlcDataType.Boolean => _driver.Read<bool>(address).ToString(),
+                PlcDataType.SByte => _driver.Read<sbyte>(address).ToString(),
+                PlcDataType.Byte => _driver.Read<byte>(address).ToString(),
+                PlcDataType.Int16 => _driver.Read<short>(address).ToString(),
+                PlcDataType.UInt16 => _driver.Read<ushort>(address).ToString(),
+                PlcDataType.Int32 => _driver.Read<int>(address).ToString(),
+                PlcDataType.UInt32 => _driver.Read<uint>(address).ToString(),
+                PlcDataType.Int64 => _driver.Read<long>(address).ToString(),
+                PlcDataType.UInt64 => _driver.Read<ulong>(address).ToString(),
+                PlcDataType.Single => _driver.Read<float>(address).ToString(),
+                PlcDataType.Double => _driver.Read<double>(address).ToString(),
+                PlcDataType.String => _driver.Read<string>(address).ToString(),
+                PlcDataType.Bits8 => BytesToHexString(_driver.Read<Bits8>(address).GetBytes()),
+                PlcDataType.Bits16 => BytesToHexString(_driver.Read<Bits16>(address).GetBytes()),
+                PlcDataType.Bits32 => BytesToHexString(_driver.Read<Bits32>(address).GetBytes()),
+                PlcDataType.Bits64 => BytesToHexString(_driver.Read<Bits64>(address).GetBytes()),
+                PlcDataType.Struct => throw new NotSupportedException("当前示例程序未开放 Structure 的直接展示，请使用字节数组或专用调试工具。"),
                 _ => throw new Exception("不支持类型")
             };
         }
@@ -143,7 +143,7 @@ namespace ReadTagTest
             {
                 Write(
                     this.WriteTagAddressTextBox.Text,
-                    (DataType)Enum.Parse(typeof(DataType), WriteTagDataTypeComboBox.Text),
+                    (PlcDataType)Enum.Parse(typeof(PlcDataType), WriteTagDataTypeComboBox.Text),
                     WriteDataTextBox.Text);
             }
             catch (Exception ex)
@@ -153,7 +153,7 @@ namespace ReadTagTest
             }
         }
 
-        private void Write(string address, DataType dataType, string value)
+        private void Write(string address, PlcDataType dataType, string value)
         {
             if (_driver is null)
             {
@@ -162,18 +162,18 @@ namespace ReadTagTest
 
             switch (dataType)
             {
-                case DataType.Boolean: _driver.Write<bool>(address, bool.Parse(value)); break;
-                case DataType.SByte: _driver.Write<sbyte>(address, sbyte.Parse(value)); break;
-                case DataType.Byte: _driver.Write<byte>(address, byte.Parse(value)); break;
-                case DataType.Int16: _driver.Write<short>(address, short.Parse(value)); break;
-                case DataType.UInt16: _driver.Write<ushort>(address, ushort.Parse(value)); break;
-                case DataType.Int32: _driver.Write<int>(address, int.Parse(value)); break;
-                case DataType.UInt32: _driver.Write<uint>(address, uint.Parse(value)); break;
-                case DataType.Int64: _driver.Write<long>(address, long.Parse(value)); break;
-                case DataType.UInt64: _driver.Write<ulong>(address, ulong.Parse(value)); break;
-                case DataType.Single: _driver.Write<float>(address, float.Parse(value)); break;
-                case DataType.Double: _driver.Write<double>(address, double.Parse(value)); break;
-                case DataType.String: _driver.Write<string>(address, value); break;
+                case PlcDataType.Boolean: _driver.Write<bool>(address, bool.Parse(value)); break;
+                case PlcDataType.SByte: _driver.Write<sbyte>(address, sbyte.Parse(value)); break;
+                case PlcDataType.Byte: _driver.Write<byte>(address, byte.Parse(value)); break;
+                case PlcDataType.Int16: _driver.Write<short>(address, short.Parse(value)); break;
+                case PlcDataType.UInt16: _driver.Write<ushort>(address, ushort.Parse(value)); break;
+                case PlcDataType.Int32: _driver.Write<int>(address, int.Parse(value)); break;
+                case PlcDataType.UInt32: _driver.Write<uint>(address, uint.Parse(value)); break;
+                case PlcDataType.Int64: _driver.Write<long>(address, long.Parse(value)); break;
+                case PlcDataType.UInt64: _driver.Write<ulong>(address, ulong.Parse(value)); break;
+                case PlcDataType.Single: _driver.Write<float>(address, float.Parse(value)); break;
+                case PlcDataType.Double: _driver.Write<double>(address, double.Parse(value)); break;
+                case PlcDataType.String: _driver.Write<string>(address, value); break;
                 default: throw new Exception("不支持类型");
             }
             ;

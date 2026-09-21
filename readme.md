@@ -1,4 +1,4 @@
-﻿# PlcGateway
+# PlcGateway
 
 `PlcGateway` 是一个面向工业自动化场景的 PLC 通信网关库，当前提供以下驱动：
 
@@ -27,10 +27,11 @@ dotnet add package PlcGateway
 
 ```csharp
 using PlcGateway.Drivers.Beckhoff;
+using TwinCAT.Ads;
 
 var driver = new BeckhoffAdsIndexDriver(
-	new TwinCAT.AmsNetId("1.2.3.4.5.6"),
-	new TwinCAT.AmsPort(851));
+	new AmsNetId("1.2.3.4.5.6"),
+	(AmsPort)851);
 
 driver.Connect();
 var value = driver.Read<int>("[0x4020,0]");
@@ -41,15 +42,50 @@ driver.Disconnect();
 ### 汇川驱动
 
 ```csharp
+using System.Net;
 using PlcGateway.Drivers.Inovance;
 
-var driver = new ExInovanceEIPDriver("192.168.0.10");
+var driver = new InovanceEipDriver(
+	IPAddress.Parse("192.168.0.1"),		// 本机地址
+	IPAddress.Parse("192.168.0.10"));	// PLC 地址
 
 driver.Connect();
 var value = driver.Read<int>("D100");
 driver.Write("D100", 123);
 driver.Disconnect();
 ```
+
+汇川提供两个驱动，区别在于封装的原生接口：
+
+| 驱动 | 原生接口 | 特点 |
+| --- | --- | --- |
+| `InovanceEipDriver` | `EipReadTagExt` / `EipWriteTagExt` | 单次传输上限 1994 字节 |
+| `InovanceEipExtendedDriver` | `EipReadTagExt2` / `EipWriteTagExt3` | 结构体封装、无字节数上限、带标签扫描 |
+
+## 从 1.x 升级
+
+2.0 统一了命名规范，主要变化：
+
+| 1.x | 2.0 |
+| --- | --- |
+| `IPLCDriver` | `IPlcDriver` |
+| `InovanceEIPDriver` | `InovanceEipDriver` |
+| `ExInovanceEIPDriver` | `InovanceEipExtendedDriver` |
+| `DataType` | `PlcDataType` |
+| `Bits8Bit` / `Bits16Bit` / `Bits32Bit` / `Bits64Bit` | `Bits8` / `Bits16` / `Bits32` / `Bits64` |
+| `Beckhoff.Data.Date`、`DateTime`、`Time` 等 | 加 `Ads` 前缀，如 `AdsDate`、`AdsDateTime`、`AdsTime` |
+| `StringAdsIndexAddress` | `AdsStringIndexAddress` |
+| `Core.Mapper<T1,T2>` | `Core.OneToManyMapper<T1,T2>` |
+| `Core.NetworkAddress` | `Core.SubnetCalculator` |
+| `Core.Converter.SelfConverter` | `Converters.UnsafeCast` |
+| `Core.Converter` / `Drivers.Converter` 命名空间 | 统一为 `Converters` |
+| `Drivers.ErrorCode` | `Converters.ConverterErrorCode` |
+
+**兼容性说明**
+
+- 接口与类保留了带 `[Obsolete]` 的旧名称，旧代码仍可编译，但会产生弃用警告；这些兼容类型将在 3.0 移除。
+- **枚举与结构体为硬性变更**：C# 的枚举和结构体无法通过继承提供别名，因此 `DataType`、`Bits8`~`Bits64`、`Beckhoff.Data` 下的日期时间类型必须手动改名字。
+  注意 `Bits*` 会作为泛型类型参数使用（如 `driver.Read<Bits8>("D100")`），驱动内部按 `typeof(T)` 匹配，因此**不能**用子类做兼容——那会变成运行时异常而不是编译错误。
 
 ## 说明
 

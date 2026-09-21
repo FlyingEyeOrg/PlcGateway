@@ -20,7 +20,7 @@ namespace NugetTest
         {
             var kk12 = GenerateGlobalSeed();
 
-            var kk = new ExInovanceEIPDriver(IPAddress.Parse("169.254.52.63"), IPAddress.Parse("169.254.52.63"));
+            var kk = new InovanceEipExtendedDriver(IPAddress.Parse("169.254.52.63"), IPAddress.Parse("169.254.52.63"));
 
             kk.Connect();
 
