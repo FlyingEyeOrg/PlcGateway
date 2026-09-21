@@ -12,7 +12,7 @@ namespace PlcGateway.Drivers.Beckhoff
         // [0x01, 1]
         // [1, 1]
         // 两个表示同一个地址
-        private static readonly Mapper<AdsIndexAddress, string> _mapper = new();
+        private static readonly OneToManyMapper<AdsIndexAddress, string> _mapper = new();
 
         public uint IndexGroup { get; }
 

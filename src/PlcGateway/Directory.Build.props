@@ -15,7 +15,7 @@
 			示例：1.0.0-rc.1 表示第一个发布候选版本
 			示例：1.0.0 表示稳定版本
 		-->
-		<PackageVersion>1.0.4</PackageVersion>
+		<PackageVersion>2.0.0</PackageVersion>
 
 		<!--
 			包说明的精简摘要。会显示在 NuGet 包列表和搜索结果中。
@@ -118,6 +118,7 @@
 
 			主要功能：
 			• 实时数据读写：支持 Bool、Byte、Int16、Int32、Float、Double、String 等类型
+			• 命名规范：2.0 统一类型命名（IPlcDriver / PlcDataType / Bits8~Bits64 / AdsDate 等）
 			• 字符串地址封装：支持索引地址与字符串地址的统一转换
 			• 错误处理：内置驱动专用异常与错误码
 			• 可发布到 NuGet：支持 GitHub Actions 自动打包发布

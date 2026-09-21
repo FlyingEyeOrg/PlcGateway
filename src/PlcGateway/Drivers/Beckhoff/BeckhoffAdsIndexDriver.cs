@@ -1,5 +1,5 @@
 ﻿using PlcGateway.Abstractions;
-using PlcGateway.Core.Converter;
+using PlcGateway.Converters;
 using PlcGateway.Drivers.Beckhoff.Exceptions;
 using System;
 using System.Text;
@@ -9,7 +9,9 @@ using BeckhoffData = PlcGateway.Drivers.Beckhoff.Data;
 
 namespace PlcGateway.Drivers.Beckhoff
 {
-    public class BeckhoffAdsIndexDriver : IPLCDriver
+    #pragma warning disable CS0618 // 兼容旧接口名
+    public class BeckhoffAdsIndexDriver : IPlcDriver, IPLCDriver
+    #pragma warning restore CS0618
     {
         private readonly BeckhoffAdsIndexDriverImpl _driver;
 
@@ -44,8 +46,8 @@ namespace PlcGateway.Drivers.Beckhoff
         {
             if (typeof(TValue) == typeof(string))
             {
-                var value = _driver.Read((StringAdsIndexAddress)address);
-                return SelfConverter.ToSelf<string, TValue>(value);
+                var value = _driver.Read((AdsStringIndexAddress)address);
+                return UnsafeCast.Reinterpret<string, TValue>(value);
             }
 
             return _driver.Read<TValue>(address);
@@ -63,65 +65,65 @@ namespace PlcGateway.Drivers.Beckhoff
             {
                 // 基元类型
                 if (typeof(T) == typeof(bool))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, bool>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, bool>(val));
 
                 if (typeof(T) == typeof(byte))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, byte>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, byte>(val));
 
                 if (typeof(T) == typeof(sbyte))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, sbyte>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, sbyte>(val));
 
                 if (typeof(T) == typeof(short))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, short>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, short>(val));
 
                 if (typeof(T) == typeof(ushort))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, ushort>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, ushort>(val));
 
                 if (typeof(T) == typeof(int))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, int>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, int>(val));
 
                 if (typeof(T) == typeof(uint))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, uint>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, uint>(val));
 
                 if (typeof(T) == typeof(long))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, long>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, long>(val));
 
                 if (typeof(T) == typeof(ulong))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, ulong>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, ulong>(val));
 
                 if (typeof(T) == typeof(float))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, float>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, float>(val));
 
                 if (typeof(T) == typeof(double))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, double>(val));
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, double>(val));
 
                 if (typeof(T) == typeof(string))
-                    return (addr, val, drv) => drv.Write((StringAdsIndexAddress)addr, SelfConverter.ToSelf<T, string>(val));
+                    return (addr, val, drv) => drv.Write((AdsStringIndexAddress)addr, UnsafeCast.Reinterpret<T, string>(val));
 
                 #region Beckhoff 专有数据类型
-                if (typeof(T) == typeof(BeckhoffData.Date))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.Date>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsDate))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsDate>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.DateTime))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.DateTime>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsDateTime))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsDateTime>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.DateTimeOfDay))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.DateTimeOfDay>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsDateTimeOfDay))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsDateTimeOfDay>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.LongDate))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.LongDate>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsLongDate))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsLongDate>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.LongDateTime))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.LongDateTime>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsLongDateTime))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsLongDateTime>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.LongDateTimeOfDay))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.LongDateTimeOfDay>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsLongDateTimeOfDay))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsLongDateTimeOfDay>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.LongTime))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.LongTime>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsLongTime))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsLongTime>(val));
 
-                if (typeof(T) == typeof(BeckhoffData.Time))
-                    return (addr, val, drv) => drv.Write(addr, SelfConverter.ToSelf<T, BeckhoffData.Time>(val));
+                if (typeof(T) == typeof(BeckhoffData.AdsTime))
+                    return (addr, val, drv) => drv.Write(addr, UnsafeCast.Reinterpret<T, BeckhoffData.AdsTime>(val));
                 #endregion
 
                 // 不支持的类型
@@ -135,8 +137,8 @@ namespace PlcGateway.Drivers.Beckhoff
                         .WithData("Address", addr)
                         .WithData("SupportedTypes",
                             "bool, byte, sbyte, short, ushort, int, uint, long, ulong, float, double, string, " +
-                            "BeckhoffData.Date, BeckhoffData.DateTime, BeckhoffData.DateTimeOfDay, BeckhoffData.LongDate, " +
-                            "BeckhoffData.LongDateTime, BeckhoffData.LongDateTimeOfDay, BeckhoffData.LongTime, BeckhoffData.Time");
+                            "BeckhoffData.AdsDate, BeckhoffData.AdsDateTime, BeckhoffData.AdsDateTimeOfDay, BeckhoffData.AdsLongDate, " +
+                            "BeckhoffData.AdsLongDateTime, BeckhoffData.AdsLongDateTimeOfDay, BeckhoffData.AdsLongTime, BeckhoffData.AdsTime");
                 };
             }
         }

@@ -22,11 +22,11 @@ namespace PlcGateway.Drivers.Inovance.Data
             public static readonly Type ULong = typeof(ulong);
             public static readonly Type Float = typeof(float);
             public static readonly Type Double = typeof(double);
-            public static readonly Type Bits8Bit = typeof(Bits8Bit);
-            public static readonly Type Bits16Bit = typeof(Bits16Bit);
-            public static readonly Type Bits32Bit = typeof(Bits32Bit);
-            public static readonly Type Bits64Bit = typeof(Bits64Bit);
-            public static readonly Type Structure = typeof(Structure);
+            public static readonly Type Bits8 = typeof(Bits8);
+            public static readonly Type Bits16 = typeof(Bits16);
+            public static readonly Type Bits32 = typeof(Bits32);
+            public static readonly Type Bits64 = typeof(Bits64);
+            public static readonly Type Struct = typeof(PlcStruct);
             public static readonly Type Bool = typeof(bool);
             public static readonly Type String = typeof(string);
         }
@@ -45,11 +45,11 @@ namespace PlcGateway.Drivers.Inovance.Data
                 TagType.TAG_TYPE_ULINT => TypeCache.ULong,
                 TagType.TAG_TYPE_REAL => TypeCache.Float,
                 TagType.TAG_TYPE_LREAL => TypeCache.Double,
-                TagType.TAG_TYPE_BYTE => TypeCache.Bits8Bit,
-                TagType.TAG_TYPE_WORD => TypeCache.Bits16Bit,
-                TagType.TAG_TYPE_DWORD => TypeCache.Bits32Bit,
-                TagType.TAG_TYPE_LWORD => TypeCache.Bits64Bit,
-                TagType.TAG_TYPE_STRUCT => TypeCache.Structure,
+                TagType.TAG_TYPE_BYTE => TypeCache.Bits8,
+                TagType.TAG_TYPE_WORD => TypeCache.Bits16,
+                TagType.TAG_TYPE_DWORD => TypeCache.Bits32,
+                TagType.TAG_TYPE_LWORD => TypeCache.Bits64,
+                TagType.TAG_TYPE_STRUCT => TypeCache.Struct,
                 TagType.TAG_TYPE_BOOL => TypeCache.Bool,
                 TagType.TAG_TYPE_STRING => TypeCache.String,
                 _ => throw new InovanceException(
@@ -77,11 +77,11 @@ namespace PlcGateway.Drivers.Inovance.Data
             if (typeof(TTarget) == typeof(ulong)) return TagType.TAG_TYPE_ULINT;
             if (typeof(TTarget) == typeof(float)) return TagType.TAG_TYPE_REAL;
             if (typeof(TTarget) == typeof(double)) return TagType.TAG_TYPE_LREAL;
-            if (typeof(TTarget) == typeof(Bits8Bit)) return TagType.TAG_TYPE_BYTE;
-            if (typeof(TTarget) == typeof(Bits16Bit)) return TagType.TAG_TYPE_WORD;
-            if (typeof(TTarget) == typeof(Bits32Bit)) return TagType.TAG_TYPE_DWORD;
-            if (typeof(TTarget) == typeof(Bits64Bit)) return TagType.TAG_TYPE_LWORD;
-            if (typeof(TTarget) == typeof(Structure)) return TagType.TAG_TYPE_STRUCT;
+            if (typeof(TTarget) == typeof(Bits8)) return TagType.TAG_TYPE_BYTE;
+            if (typeof(TTarget) == typeof(Bits16)) return TagType.TAG_TYPE_WORD;
+            if (typeof(TTarget) == typeof(Bits32)) return TagType.TAG_TYPE_DWORD;
+            if (typeof(TTarget) == typeof(Bits64)) return TagType.TAG_TYPE_LWORD;
+            if (typeof(TTarget) == typeof(PlcStruct)) return TagType.TAG_TYPE_STRUCT;
             if (typeof(TTarget) == typeof(bool)) return TagType.TAG_TYPE_BOOL;
             if (typeof(TTarget) == typeof(string)) return TagType.TAG_TYPE_STRING;
 

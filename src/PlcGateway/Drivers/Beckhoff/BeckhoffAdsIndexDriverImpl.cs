@@ -1,5 +1,5 @@
 ﻿using PlcGateway.Drivers.Beckhoff.Exceptions;
-using PlcGateway.Drivers.Converter;
+using PlcGateway.Converters;
 using System;
 using System.Text;
 using TwinCAT.Ads;
@@ -188,7 +188,7 @@ namespace PlcGateway.Drivers.Beckhoff
             }
         }
 
-        public void Write(StringAdsIndexAddress address, string value)
+        public void Write(AdsStringIndexAddress address, string value)
         {
             var bytes = EncodePlcString(value, address.DataLength);
             var code = this.AdsClient.TryWrite(address.IndexGroup, address.IndexOffset, bytes);
@@ -203,42 +203,42 @@ namespace PlcGateway.Drivers.Beckhoff
             }
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.Date value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsDate value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.DateTime value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsDateTime value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.DateTimeOfDay value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsDateTimeOfDay value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.LongDate value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsLongDate value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.LongDateTime value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsLongDateTime value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.LongDateTimeOfDay value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsLongDateTimeOfDay value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.LongTime value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsLongTime value)
         {
             this.Write(address, value.Value);
         }
 
-        public void Write(AdsIndexAddress address, BeckhoffData.Time value)
+        public void Write(AdsIndexAddress address, BeckhoffData.AdsTime value)
         {
             this.Write(address, value.Value);
         }
@@ -271,7 +271,7 @@ namespace PlcGateway.Drivers.Beckhoff
             }
         }
 
-        public string Read(StringAdsIndexAddress address)
+        public string Read(AdsStringIndexAddress address)
         {
             var result = this.AdsClient.ReadAsResult(address.IndexGroup, address.IndexOffset, address.DataLength);
 

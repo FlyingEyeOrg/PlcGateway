@@ -1,5 +1,5 @@
 ﻿using PlcGateway.Drivers.Beckhoff.Exceptions;
-using PlcGateway.Drivers.Converter;
+using PlcGateway.Converters;
 using System;
 using System.Collections.Concurrent;
 using System.Text;
@@ -390,42 +390,42 @@ namespace PlcGateway.Drivers.Beckhoff
             }
         }
 
-        public void Write(string instancePath, BeckhoffData.Date value)
+        public void Write(string instancePath, BeckhoffData.AdsDate value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.DateTime value)
+        public void Write(string instancePath, BeckhoffData.AdsDateTime value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.DateTimeOfDay value)
+        public void Write(string instancePath, BeckhoffData.AdsDateTimeOfDay value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.LongDate value)
+        public void Write(string instancePath, BeckhoffData.AdsLongDate value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.LongDateTime value)
+        public void Write(string instancePath, BeckhoffData.AdsLongDateTime value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.LongDateTimeOfDay value)
+        public void Write(string instancePath, BeckhoffData.AdsLongDateTimeOfDay value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.LongTime value)
+        public void Write(string instancePath, BeckhoffData.AdsLongTime value)
         {
             this.Write(instancePath, value.Value);
         }
 
-        public void Write(string instancePath, BeckhoffData.Time value)
+        public void Write(string instancePath, BeckhoffData.AdsTime value)
         {
             this.Write(instancePath, value.Value);
         }

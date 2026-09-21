@@ -39,8 +39,8 @@ namespace PlcGateway.Core
             // 3. 计算匹配的网卡IP
             foreach (var info in localInfos)
             {
-                if (NetworkAddress.GetNetworkAddress(targetAddress, info.IPv4Mask)
-                    == NetworkAddress.GetNetworkAddress(info.Address, info.IPv4Mask))
+                if (SubnetCalculator.GetNetworkAddress(targetAddress, info.IPv4Mask)
+                    == SubnetCalculator.GetNetworkAddress(info.Address, info.IPv4Mask))
                 {
                     return info.Address;
                 }

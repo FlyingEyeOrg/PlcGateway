@@ -1,4 +1,4 @@
-﻿# PlcGateway 使用说明
+# PlcGateway 使用说明
 
 `PlcGateway` 当前主要提供两个驱动：
 
@@ -18,6 +18,7 @@
 - 支持索引地址与字符串地址
 - 支持基础类型读写
 - 使用原生库封装 EIP 通信
+- 提供 `InovanceEipDriver`（原生 `Ext` 接口，1994 字节上限）与 `InovanceEipExtendedDriver`（原生 `Ext2`/`Ext3` 接口，无字节数上限）两个实现
 
 ### 倍福驱动
 
@@ -26,7 +27,7 @@
 特点：
 
 - 支持 ADS 索引地址与符号地址
-- 支持基础类型和倍福专用日期时间类型
+- 支持基础类型和倍福专用日期时间类型（`AdsDate`、`AdsDateTime`、`AdsTime` 等）
 - 适合 Win32 / Win64 环境下的 ADS 通信
 
 ## 安装
@@ -43,7 +44,7 @@ dotnet add package PlcGateway
 using PlcGateway.Drivers.Beckhoff;
 using TwinCAT.Ads;
 
-var driver = new BeckhoffAdsIndexDriver(new AmsNetId("1.2.3.4.5.6"), new AmsPort(851));
+var driver = new BeckhoffAdsIndexDriver(new AmsNetId("1.2.3.4.5.6"), (AmsPort)851);
 driver.Connect();
 
 var value = driver.Read<int>("[0x4020,0]");
@@ -58,7 +59,7 @@ driver.Disconnect();
 using PlcGateway.Drivers.Beckhoff;
 using TwinCAT.Ads;
 
-var driver = new BeckhoffAdsSymbolDriver(new AmsNetId("1.2.3.4.5.6"), new AmsPort(851));
+var driver = new BeckhoffAdsSymbolDriver(new AmsNetId("1.2.3.4.5.6"), (AmsPort)851);
 driver.Connect();
 
 var value = driver.Read<string>("MAIN.MyString");
@@ -70,9 +71,13 @@ driver.Disconnect();
 ### 汇川驱动
 
 ```csharp
+using System.Net;
 using PlcGateway.Drivers.Inovance;
 
-var driver = new ExInovanceEIPDriver("192.168.0.10");
+var driver = new InovanceEipDriver(
+	IPAddress.Parse("192.168.0.1"),		// 本机地址
+	IPAddress.Parse("192.168.0.10"));	// PLC 地址
+
 driver.Connect();
 
 var value = driver.Read<int>("D100");
@@ -80,6 +85,25 @@ driver.Write("D100", 123);
 
 driver.Disconnect();
 ```
+
+### 统一的驱动接口
+
+两个驱动的公开类型都实现 `PlcGateway.Abstractions.IPlcDriver`，可以统一持有：
+
+```csharp
+using PlcGateway.Abstractions;
+using PlcGateway.Drivers.Inovance;
+
+IPlcDriver driver = new InovanceEipDriver(
+	IPAddress.Parse("192.168.0.1"),
+	IPAddress.Parse("192.168.0.10"));
+```
+
+## 版本变更
+
+2.0 统一了命名规范（`IPlcDriver`、`InovanceEipDriver`、`PlcDataType`、`Bits8`~`Bits64`、`AdsDate` 等），并把转换器相关类型统一到 `PlcGateway.Converters` 命名空间。
+
+接口与类保留带 `[Obsolete]` 的旧名称以便平滑升级，将在 3.0 移除；枚举与结构体因 C# 语言限制无法提供别名，属硬性变更。完整的对照表见仓库根目录 `readme.md`。
 
 ## 发布说明
 
