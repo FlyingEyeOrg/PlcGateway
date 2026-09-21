@@ -120,6 +120,7 @@
 			• 实时数据读写：支持 Bool、Byte、Int16、Int32、Float、Double、String 等类型
 			• 命名规范：2.0 统一类型命名（IPlcDriver / PlcDataType / Bits8~Bits64 / AdsDate 等）
 			• 字符串地址封装：支持索引地址与字符串地址的统一转换
+			• 倍福兼容：基于 Beckhoff.TwinCAT.Ads 4.4.71，同时支持 TwinCAT 2 与 TwinCAT 3
 			• 错误处理：内置驱动专用异常与错误码
 			• 可发布到 NuGet：支持 GitHub Actions 自动打包发布
 
