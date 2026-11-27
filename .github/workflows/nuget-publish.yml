@@ -1,8 +1,5 @@
 name: Publish NuGet
 
-permissions:
-  contents: read
-
 on:
   push:
     tags:
@@ -10,61 +7,121 @@ on:
   workflow_dispatch:
     inputs:
       package_version:
-        description: 'Package version to publish when running manually (example: 1.0.3)'
+        description: '手动发布的包版本，例如 2.1.0；留空时使用 Directory.Build.props 里的 PackageVersion'
         required: false
         type: string
 
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-nuget-${{ github.ref }}-${{ inputs.package_version }}
+  cancel-in-progress: false
+
 jobs:
   publish:
+    name: Pack and publish
     runs-on: windows-latest
     environment: production
+    timeout-minutes: 15
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: 8.0.x
 
       - name: Determine package version
-        id: vars
+        id: version
         shell: pwsh
         run: |
-          [xml]$props = Get-Content .\src\PlcGateway\Directory.Build.props
-          $baseVersion = $props.Project.PropertyGroup.PackageVersion
-          $manualVersion = "${{ inputs.package_version }}"
+          # 版本来源优先级：手动 dispatch 填写的 package_version > tag（v*）> PackageVersion。
+          # tag 只是触发条件；带 v 前缀的 tag 会去掉前缀后作为版本。
+          function Get-PackageVersion {
+              [xml]$props = Get-Content src/PlcGateway/Directory.Build.props
+              return [string]$props.Project.PropertyGroup.PackageVersion
+          }
 
-          if (-not [string]::IsNullOrWhiteSpace($manualVersion)) {
-            $version = $manualVersion
+          $override = "${{ inputs.package_version }}".Trim()
+          if ($override) {
+              $version = $override
           }
           elseif ($env:GITHUB_REF -like 'refs/tags/*') {
-            $version = $env:GITHUB_REF.Substring(10)
+              $version = $env:GITHUB_REF.Substring(10)
+              if ($version.StartsWith('v')) { $version = $version.Substring(1) }
           }
           else {
-            $version = $baseVersion
+              $version = Get-PackageVersion
           }
 
-          if ($version.StartsWith('v')) {
-            $version = $version.Substring(1)
+          if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
+              throw "无效的 NuGet 版本：$version"
           }
 
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Output "PlcGateway=$version"
 
       - name: Restore
-        run: dotnet restore src/PlcGateway/PlcGateway.csproj
+        shell: pwsh
+        run: |
+          dotnet restore src/PlcGateway/PlcGateway.csproj
+          if ($LASTEXITCODE -ne 0) { throw "restore 失败" }
 
       - name: Build
-        run: dotnet build src/PlcGateway/PlcGateway.csproj -c Release --no-restore
+        shell: pwsh
+        run: |
+          dotnet build src/PlcGateway/PlcGateway.csproj -c Release --no-restore -p:ContinuousIntegrationBuild=true
+          if ($LASTEXITCODE -ne 0) { throw "build 失败" }
 
       - name: Pack PlcGateway
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path .\artifacts | Out-Null
-          dotnet pack src/PlcGateway/PlcGateway.csproj -c Release -o .\artifacts `
-            --no-build /p:PackageVersion=${{ steps.vars.outputs.version }} /p:IncludeSymbols=true /p:IncludeSource=true
+          dotnet pack src/PlcGateway/PlcGateway.csproj -c Release -o .\artifacts --no-build --no-restore `
+            -p:PackageVersion=${{ steps.version.outputs.version }} `
+            -p:ContinuousIntegrationBuild=true `
+            -p:IncludeSymbols=true `
+            -p:IncludeSource=true
+          if ($LASTEXITCODE -ne 0) { throw "pack 失败" }
 
-      - name: Push to NuGet.org using API key
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlcGateway-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          if-no-files-found: error
+
+      # NuGet.org Trusted Publishing：用 GitHub OIDC 换取短期凭据，不再依赖长期 NUGET_API_KEY。
+      # NuGet 侧的 Policy 必须与本仓库、本 workflow 文件名和 production environment 一致。
+      - name: Login to NuGet.org with OIDC
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: UnknowName
+
+      - name: Push to NuGet.org
         shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          dotnet nuget push ".\artifacts\PlcGateway.${{ steps.vars.outputs.version }}.nupkg" -s https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+          dotnet nuget push "artifacts/PlcGateway.${{ steps.version.outputs.version }}.nupkg" `
+            --source "https://api.nuget.org/v3/index.json" `
+            --api-key $env:NUGET_API_KEY `
+            --skip-duplicate
+          if ($LASTEXITCODE -ne 0) { throw "PlcGateway ${{ steps.version.outputs.version }} 推送失败（退出码 $LASTEXITCODE）" }
+
+          # 符号包用同一个短期凭据推送；未生成时跳过，不视为失败。
+          $symbols = "artifacts/PlcGateway.${{ steps.version.outputs.version }}.snupkg"
+          if (Test-Path $symbols) {
+              dotnet nuget push $symbols `
+                --source "https://api.nuget.org/v3/index.json" `
+                --api-key $env:NUGET_API_KEY `
+                --skip-duplicate
+              if ($LASTEXITCODE -ne 0) { throw "PlcGateway 符号包推送失败（退出码 $LASTEXITCODE）" }
+          }
