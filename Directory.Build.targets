@@ -1,0 +1,34 @@
+﻿<Project>
+	<!--
+		Platform 是位数的唯一权威。
+
+		Directory.Build.props 里的 PlatformTarget 会被项目文件正文自己的 PlatformTarget 覆盖，
+		所以这里在 targets 阶段做最终裁定，保证 `-p:Platform=x86` 一定产出 32 位程序。
+
+		注意：.NET Framework 的 RuntimeIdentifier 是在 SDK 的 RuntimeIdentifierInference.targets
+		里依据当时的 PlatformTarget 推断的（AnyCPU 缺省 win-x86）。本文件晚于该推断，
+		因此不能再去改 PlatformTarget（会与已推断的 RID 冲突，报 NETSDK1032）。
+		仓库内的一致做法是：PlatformTarget 在 Directory.Build.props 里就按 Platform 定好，
+		这里只负责校验，发现不一致直接报错，而不是静默产出错位数的产物。
+	-->
+	<PropertyGroup>
+		<NormalizedPlatform Condition="'$(Platform)' == ''">AnyCPU</NormalizedPlatform>
+		<NormalizedPlatform Condition="'$(Platform)' != ''">$([System.String]::Copy('$(Platform)').Replace(' ', ''))</NormalizedPlatform>
+
+		<_PlcGatewayRequiredBitness Condition="'$(NormalizedPlatform)' == 'x86'">x86</_PlcGatewayRequiredBitness>
+		<_PlcGatewayRequiredBitness Condition="'$(NormalizedPlatform)' == 'x64'">x64</_PlcGatewayRequiredBitness>
+	</PropertyGroup>
+
+	<Target Name="PlcGatewayVerifyPlatformBitness"
+	        BeforeTargets="PrepareForBuild"
+	        Condition="'$(_PlcGatewayRequiredBitness)' != ''">
+
+		<Error Condition="'$(_PlcGatewayRequiredBitness)' == 'x86' and '$(PlatformTarget)' != 'x86'"
+		       Code="PLCGW0001"
+		       Text="Platform=$(Platform) 要求 32 位程序，但最终 PlatformTarget='$(PlatformTarget)'。请删除项目里硬编码的 &lt;PlatformTarget&gt;，改由 Platform 决定位数，或把它改成与 Platform 一致。" />
+
+		<Error Condition="'$(_PlcGatewayRequiredBitness)' == 'x64' and '$(PlatformTarget)' != 'x64'"
+		       Code="PLCGW0001"
+		       Text="Platform=$(Platform) 要求 64 位程序，但最终 PlatformTarget='$(PlatformTarget)'。请删除项目里硬编码的 &lt;PlatformTarget&gt;，改由 Platform 决定位数，或把它改成与 Platform 一致。" />
+	</Target>
+</Project>

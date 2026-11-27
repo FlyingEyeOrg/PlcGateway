@@ -1,0 +1,35 @@
+﻿<Project>
+	<!--
+		Platform 是位数的唯一权威。
+
+		MSBuild 的求值顺序决定了包只能在这里（SDK 推断 RuntimeIdentifier 之前）设置 PlatformTarget：
+		  Sdk.props -> Microsoft.Common.props -> Directory.Build.props -> 生成 nuget.g.props
+		    -> 【本文件的 buildTransitive 导入点就落在这一段】-> Sdk.targets ...
+		项目文件正文里的 <PropertyGroup> 在这之后才求值，所以：
+
+		  - 项目没写 PlatformTarget：这里按 Platform 设定，一切正常。
+		  - 项目写了 PlatformTarget 且与 Platform 冲突：这里无法覆盖（后写的赢），
+		    但下面的 targets 会在构建时报出明确错误，而不是静默产出位数不符的程序。
+	-->
+	<PropertyGroup Condition="'$(PlcGatewayTargetBitnessInitialized)' != 'true'">
+		<PlcGatewayTargetBitnessInitialized>true</PlcGatewayTargetBitnessInitialized>
+
+		<_PlcGatewayNormalizedPlatform Condition="'$(Platform)' == ''">AnyCPU</_PlcGatewayNormalizedPlatform>
+		<_PlcGatewayNormalizedPlatform Condition="'$(Platform)' != ''">$([System.String]::Copy('$(Platform)').Replace(' ', ''))</_PlcGatewayNormalizedPlatform>
+
+		<!-- Platform 显式指定位数时强制 PlatformTarget -->
+		<PlatformTarget Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x86'">x86</PlatformTarget>
+		<PlatformTarget Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x64'">x64</PlatformTarget>
+
+		<!-- AnyCPU 不覆盖调用方显式指定的 x86 / x64 -->
+		<PlatformTarget Condition="'$(_PlcGatewayNormalizedPlatform)' == 'AnyCPU' and '$(PlatformTarget)' == ''">AnyCPU</PlatformTarget>
+
+		<!-- Prefer32Bit 只对 AnyCPU 有意义；显式位数的程序不该带这个标记 -->
+		<Prefer32Bit Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x86'">false</Prefer32Bit>
+		<Prefer32Bit Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x64'">false</Prefer32Bit>
+
+		<!-- 供 targets 使用：Platform 要求的位数 -->
+		<_PlcGatewayRequiredBitness Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x86'">x86</_PlcGatewayRequiredBitness>
+		<_PlcGatewayRequiredBitness Condition="'$(_PlcGatewayNormalizedPlatform)' == 'x64'">x64</_PlcGatewayRequiredBitness>
+	</PropertyGroup>
+</Project>

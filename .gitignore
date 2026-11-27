@@ -33,5 +33,9 @@ msbuild.log
 msbuild.err
 msbuild.wrn
 
+# NuGet 包内的 MSBuild 资产：src/PlcGateway/build 是包内容，必须进版本库
+!src/PlcGateway/build/
+!src/PlcGateway/build/**
+
 # Visual Studio 2015
 .vs/

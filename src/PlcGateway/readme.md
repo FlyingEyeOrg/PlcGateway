@@ -1,4 +1,4 @@
-# PlcGateway 使用说明
+﻿# PlcGateway 使用说明
 
 `PlcGateway` 当前主要提供两个驱动：
 
@@ -119,3 +119,15 @@ IPlcDriver driver = new InovanceEipDriver(
 - 包版本来自 `src/PlcGateway/Directory.Build.props`
 - 发布到 NuGet 时，使用仓库中的 GitHub Actions workflow
 - 如果是 Windows x86 / x64 运行环境，当前包已按平台准备好输出与 native 资源
+
+### 原生库（汇川 EIP）
+
+包内 native 资产位于 `runtimes/win-x86/native` 与 `runtimes/win-x64/native`，并附带 `build/PlcGateway.props` 与 `build/PlcGateway.targets`：
+
+- .NET（Core / 5+）项目：由 `deps.json` 的 `runtimeTargets` 在运行时按进程位数解析。
+- .NET Framework 项目：`Platform` 为 `x86` / `x64` 时，编译期把对应位数的 DLL 直接放到应用目录。
+- .NET Framework 的 `AnyCPU`：两种位数分别落到 `runtimes/<rid>/native`，运行时由库内的 `NativeLibraryResolver` 按 `IntPtr.Size` 选择。
+
+`Platform` 是位数的唯一权威：`x86` 一定产出 32 位程序，`x64` 一定产出 64 位程序。项目里硬编码的 `PlatformTarget` 若与 `Platform` 冲突，构建会报 `PLCGW0001`，避免静默生成位数不符的程序。找不到原生库时，`Connect()` 抛出的 `DllNotFoundException` 会带上当前进程位数与期望路径。
+
+

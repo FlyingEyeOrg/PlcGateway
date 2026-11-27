@@ -20,6 +20,10 @@ namespace PlcGateway.Drivers.Inovance
         /// <exception cref="EipStartException">启动失败异常</exception>
         public static void EipStart(IPAddress address)
         {
+            // 原生库位于 runtimes/<rid>/native，普通 build 与 .NET Framework 下不在默认探测路径里。
+            NativeLibraryResolver.Initialize();
+            NativeLibraryResolver.ThrowIfMissing();
+
             lock (_syncLock)
             {
                 if (_protocolStack.TryGetValue(address, out var count))

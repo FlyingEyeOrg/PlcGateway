@@ -14,19 +14,41 @@
 		</PackageReference>
 	</ItemGroup>
 
-	<ItemGroup>
-		<!-- x64 DLLs 放到 win-x64 运行时目录 -->
-		<None Update="libs\Inovance\x64\*.dll" Condition="'$(Platform)' == 'AnyCPU' OR '$(Platform)' == 'x64' OR '$(Platform)' == ''">
-			<Visible>false</Visible>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Link>%(Filename)%(Extension)</Link>
-		</None>
+	<!--
+		本工程自身（以及通过 ProjectReference 引用它的 demo）的输出目录布置。
+		包内消费方的布置由 build/PlcGateway.targets 负责。
+	-->
+	<PropertyGroup>
+		<_PlcGatewayLibsDir>$(MSBuildProjectDirectory)\libs\Inovance\</_PlcGatewayLibsDir>
+	</PropertyGroup>
 
-		<!-- x86 DLLs 放到 win-x86 运行时目录 -->
-		<None Update="libs\Inovance\x86\*.dll" Condition="'$(Platform)' == 'x86'">
-			<Visible>false</Visible>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	<!-- 指定了 x86 / x64：把对应位数的 DLL 直接放到应用目录 -->
+	<ItemGroup Condition="'$(PlatformTarget)' == 'x86'">
+		<None Include="$(_PlcGatewayLibsDir)x86\*.dll" Visible="false">
 			<Link>%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(PlatformTarget)' == 'x64'">
+		<None Include="$(_PlcGatewayLibsDir)x64\*.dll" Visible="false">
+			<Link>%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<!--
+		AnyCPU：运行位数在编译期未知（可能被 32 位宿主或 corflags 影响），
+		两种位数各放一份到 runtimes/<rid>/native，运行时由 NativeLibraryResolver 按进程位数选择。
+	-->
+	<ItemGroup Condition="'$(PlatformTarget)' != 'x86' and '$(PlatformTarget)' != 'x64'">
+		<None Include="$(_PlcGatewayLibsDir)x86\*.dll" Visible="false" PackagePath="" Pack="false">
+			<Link>runtimes\win-x86\native\%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="$(_PlcGatewayLibsDir)x64\*.dll" Visible="false" PackagePath="" Pack="false">
+			<Link>runtimes\win-x64\native\%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
 

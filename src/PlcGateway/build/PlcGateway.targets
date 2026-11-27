@@ -1,0 +1,72 @@
+﻿<Project>
+	<!--
+		汇川 EIP 原生库的落地逻辑。
+
+		包内 native 资产放在 runtimes/win-x86/native 与 runtimes/win-x64/native。
+		.NET（Core / 5+）项目通过 deps.json 的 runtimeTargets 让宿主在运行时解析，只要目录存在即可；
+		但 .NET Framework 项目不使用 deps.json，NuGet 也不会为它展开 runtimes 目录，
+		于是原来的包在 net4x 项目里运行时根本找不到 EipTagSimple.dll。
+
+		位数判定见 build/PlcGateway.props：Platform 是唯一权威。
+		  Platform = x86 / x64 -> 该位数的 DLL 直接放到应用目录
+		  AnyCPU / 未指定      -> 两种位数各放一份到 runtimes/<rid>/native，
+		                         运行时由 NativeLibraryResolver 按进程位数选择
+	-->
+	<PropertyGroup Condition="'$(PlcGatewayNativeTargetsImported)' != 'true'">
+		<PlcGatewayNativeTargetsImported>true</PlcGatewayNativeTargetsImported>
+
+		<PlcGatewayNativeRoot>$(MSBuildThisFileDirectory)..\runtimes\</PlcGatewayNativeRoot>
+		<PlcGatewayNativeRoot>$([System.IO.Path]::GetFullPath('$(PlcGatewayNativeRoot)'))</PlcGatewayNativeRoot>
+	</PropertyGroup>
+
+	<!-- .NET Framework：位数已确定，直接把该位数的 DLL 放到应用目录 -->
+	<ItemGroup Condition="'$(PlcGatewayNativeTargetsImported)' == 'true' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(_PlcGatewayRequiredBitness)' == 'x86'">
+		<None Include="$(PlcGatewayNativeRoot)win-x86\native\*.dll">
+			<Link>%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(PlcGatewayNativeTargetsImported)' == 'true' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(_PlcGatewayRequiredBitness)' == 'x64'">
+		<None Include="$(PlcGatewayNativeRoot)win-x64\native\*.dll">
+			<Link>%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<!--
+		.NET Framework 的 AnyCPU：运行位数在编译期无法确定（可能被 32 位系统或 corflags 影响），
+		两种位数各放一份到 runtimes/<rid>/native，运行时由 NativeLibraryResolver 按 IntPtr.Size 选择。
+	-->
+	<ItemGroup Condition="'$(PlcGatewayNativeTargetsImported)' == 'true' and '$(TargetFrameworkIdentifier)' == '.NETFramework' and '$(_PlcGatewayRequiredBitness)' == ''">
+		<None Include="$(PlcGatewayNativeRoot)win-x86\native\*.dll">
+			<Link>runtimes\win-x86\native\%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="$(PlcGatewayNativeRoot)win-x64\native\*.dll">
+			<Link>runtimes\win-x64\native\%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<!--
+		校验：Platform 指定的位数必须与最终 PlatformTarget 一致。
+
+		props 阶段设置 PlatformTarget 早于项目正文，因此项目正文里写死的 x86 / x64 会覆盖它。
+		那种情况下生成的程序位数与 Platform 不符，而 .NET Framework 还会用推断出的 RID
+		去挑 native 资产，结果就是 32 位平台产出 64 位程序并拷贝 64 位 DLL。
+		这里直接报错，避免静默产出错位数的产物。
+	-->
+	<Target Name="PlcGatewayVerifyPlatformBitness"
+	        BeforeTargets="PrepareForBuild"
+	        Condition="'$(PlcGatewayNativeTargetsImported)' == 'true' and '$(_PlcGatewayRequiredBitness)' != ''">
+
+		<Error Condition="'$(_PlcGatewayRequiredBitness)' == 'x86' and '$(PlatformTarget)' != 'x86'"
+		       Code="PLCGW0001"
+		       Text="Platform=$(Platform) 要求 32 位程序，但最终 PlatformTarget='$(PlatformTarget)'。请删除项目里硬编码的 &lt;PlatformTarget&gt;，改由 Platform 决定位数，或把它改成与 Platform 一致。" />
+
+		<Error Condition="'$(_PlcGatewayRequiredBitness)' == 'x64' and '$(PlatformTarget)' != 'x64'"
+		       Code="PLCGW0001"
+		       Text="Platform=$(Platform) 要求 64 位程序，但最终 PlatformTarget='$(PlatformTarget)'。请删除项目里硬编码的 &lt;PlatformTarget&gt;，改由 Platform 决定位数，或把它改成与 Platform 一致。" />
+	</Target>
+</Project>

@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
 	<PropertyGroup>
 		<!--
 			包的唯一标识符。在NuGet.org上必须是唯一的。
@@ -15,7 +15,7 @@
 			示例：1.0.0-rc.1 表示第一个发布候选版本
 			示例：1.0.0 表示稳定版本
 		-->
-		<PackageVersion>2.0.0</PackageVersion>
+		<PackageVersion>2.1.0</PackageVersion>
 
 		<!--
 			包说明的精简摘要。会显示在 NuGet 包列表和搜索结果中。
@@ -186,5 +186,15 @@
 			<!-- 放到 win-x86 运行时目录 -->
 			<PackagePath>runtimes\win-x86\native\%(Filename)%(Extension)</PackagePath>
 		</Content>
+		<!--
+			MSBuild 拷贝逻辑。.NET Framework 项目不会展开 runtimes/<rid>/native，
+			需要靠 targets 在编译期把对应位数的 DLL 放到应用目录。
+			props 也必须一起打包：它在 SDK 之前按 Platform 裁定 PlatformTarget，
+			否则 .NET Framework 会推断出与 Platform 不一致的 RuntimeIdentifier。
+		-->
+		<None Include="build\PlcGateway.props" Pack="true" PackagePath="build\PlcGateway.props"></None>
+		<None Include="build\PlcGateway.props" Pack="true" PackagePath="buildTransitive\PlcGateway.props"></None>
+		<None Include="build\PlcGateway.targets" Pack="true" PackagePath="build\PlcGateway.targets"></None>
+		<None Include="build\PlcGateway.targets" Pack="true" PackagePath="buildTransitive\PlcGateway.targets"></None>
 	</ItemGroup>
 </Project>
